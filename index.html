@@ -217,6 +217,25 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:0 1
 .svc-dd-item input[type=checkbox]{accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
 .svc-dd-item label{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #fs-search:focus{outline:none;border-color:var(--accent2);}
+.fs-searchwrap{position:relative;margin-bottom:6px;}
+.fs-searchwrap #fs-search{margin-bottom:0;padding-right:24px;box-sizing:border-box;}
+.fs-x{position:absolute;right:5px;top:3px;background:none;border:none;color:var(--text3);font-size:15px;line-height:1;cursor:pointer;display:none;}
+.fs-searchwrap.has-text .fs-x{display:block;}
+.fs-results{display:none;margin-bottom:6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel2);max-height:300px;overflow-y:auto;}
+.fs-results.open{display:block;}
+.fs-res{padding:5px 8px;cursor:pointer;border-bottom:1px solid var(--border);}
+.fs-res:last-child{border-bottom:none;}
+.fs-res:hover,.fs-res.active{background:rgba(255,255,255,0.07);}
+.fs-res-name{font-size:11px;font-family:monospace;color:var(--text);font-weight:600;}
+.fs-res-sub{display:block;font-size:9px;color:var(--text3);margin-top:1px;}
+.fs-res-dots{display:inline-block;margin-right:5px;white-space:nowrap;}
+.fs-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:2px;}
+.fs-res-more{padding:5px 8px;font-size:9px;color:var(--text3);}
+.fs-res-more a{color:var(--accent);cursor:pointer;text-decoration:underline;}
+.fs-maponly{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text3);margin-bottom:8px;cursor:pointer;}
+.fs-maponly input{accent-color:var(--accent);}
+.ss-pulse div{width:46px;height:46px;border:2px solid var(--accent);border-radius:50%;box-sizing:border-box;animation:ssPulse 1.1s ease-out infinite;}
+@keyframes ssPulse{0%{transform:scale(.35);opacity:1;}100%{transform:scale(1.25);opacity:0;}}
 #fs-site-count{font-size:10px;color:var(--text3);margin-bottom:8px;}
 .alert-emergency{background:#ff2222;color:#fff;}.alert-watchact{background:#ff8800;color:#fff;}.alert-advice{background:#ffcc00;color:#000;}.alert-other{background:#555;color:#fff;}
 #toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:8px 18px;font-size:12px;color:var(--text2);opacity:0;transition:all .3s;pointer-events:none;z-index:9999;max-width:420px;text-align:center;}
@@ -880,7 +899,7 @@ body.wall-mode .risk-tooltip{display:none !important;}
 
       <div style="padding:10px 14px 12px;border-top:1px solid var(--border);margin-top:auto;">
         <div style="font-family:monospace;font-size:9px;color:var(--text3);letter-spacing:.5px;">
-          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v4.1
+          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v5.2
           <span style="float:right;opacity:0.6;">John Willie Gee</span>
         </div>
       </div>
@@ -892,7 +911,9 @@ body.wall-mode .risk-tooltip{display:none !important;}
     <div class="fs-head"><h3>&#128225; Site Filters</h3><div style="display:flex;gap:5px;"><button class="wp-toggle" onclick="clearFilters()">Clear</button><button class="wp-toggle" onclick="toggleFilterSidebar()" title="Close">&#10005;</button></div></div>
     <div class="fs-body">
       <div id="fs-site-count"></div>
-      <input id="fs-search" type="text" placeholder="Search site name..." oninput="applyFilters()">
+      <div class="fs-searchwrap" id="fs-searchwrap"><input id="fs-search" type="text" placeholder="Search name, town, ID, callsign..." autocomplete="off" oninput="siteSearchInput()" onkeydown="siteSearchKey(event)"><button class="fs-x" type="button" onclick="siteSearchClear()" title="Clear search" aria-label="Clear search">&times;</button></div>
+      <div id="fs-results" class="fs-results" role="listbox"></div>
+      <label class="fs-maponly"><input type="checkbox" id="fs-maponly" onchange="siteSearchMapOnly(this.checked)"> Show only these on the map</label>
       <div class="fs-label" id="fs-lbl-search">Service Name</div>
       <div class="svc-dd" id="svc-dd-wrap">
         <button class="svc-dd-btn" id="svc-dd-btn" onclick="toggleSvcDropdown(event)" type="button">
@@ -1932,17 +1953,158 @@ function buildSitePopup(s) {
   return h;
 }
 
-function siteMatchesFilter(s) {
+/*SS-START*/
+// ---- Site search: a result list under the search box ------------------------------------------------------------------------------
+// Typing lists the best matches (name, nearest town, ACMA ID, callsign, service name) without touching the map. Clicking a result flies to the site and
+// opens its popup. "Show only these on the map" brings back the old behaviour of filtering the markers as you type.
+var SS_GROUPS = [['mt','mount'], ['mtn','mountain'], ['st','saint'], ['pt','point','port'], ['ck','creek']];   // words treated as the same
+var SS_MAX_ROWS = 10;
+var siteSearchGoId = 0, siteSearchGoTimer = null;
+var siteSearchList = [], siteSearchActive = -1, siteSearchTimer = null, siteSearchPulseMk = null, siteSearchPulseTimer = null, siteSearchMapOnlyOn = false;
+try { siteSearchMapOnlyOn = localStorage.getItem('wt_ss_maponly') === '1'; } catch (e) {}
+
+function ssNorm(x){ return String(x == null ? '' : x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function ssAlts(tok){ for (var i = 0; i < SS_GROUPS.length; i++) if (SS_GROUPS[i].indexOf(tok) >= 0) return SS_GROUPS[i]; return [tok]; }
+function ssTokens(q){ return ssNorm(q).split(' ').filter(function(t){ return t; }).map(function(t){ return {t: t, alts: ssAlts(t)}; }); }
+function ssPrep(s){                                             // lower-case copies of the searchable fields, made once per site
+  if (s._ss) return s._ss;
+  var o = {name: ssNorm(s.name), town: ssNorm(s.town), state: ssNorm(s.state), acma: ssNorm(s.acma_id), post: ssNorm(s.postcode || s.post_code), calls: [], svcs: []};
+  o.nameW = o.name.split(' '); o.townW = o.town.split(' ');
+  (s.sv || []).forEach(function(v){ if (v.callsign) o.calls.push({n: ssNorm(v.callsign), raw: v.callsign}); });
+  (s.bai_svc_names || []).forEach(function(n){ o.svcs.push({n: ssNorm(n), w: ssNorm(n).split(' '), raw: n}); });
+  try { Object.defineProperty(s, '_ss', {value: o, enumerable: false, writable: true}); } catch (e) { s._ss = o; }
+  return o;
+}
+// How well one query word matches one piece of text: whole text 100, starts with 90, a word starts with 70, contains (3+ letters) 40. 'scale' shrinks it per field.
+function ssText(alts, v, words){
+  var best = 0;
+  for (var i = 0; i < alts.length; i++) {
+    var a = alts[i];
+    if (v === a) return 100;
+    if (v.indexOf(a) === 0) best = Math.max(best, 90);
+    else if (words.some(function(w){ return w.indexOf(a) === 0; })) best = Math.max(best, 70);
+    else if (a.length >= 3 && v.indexOf(a) >= 0) best = Math.max(best, 40);
+  }
+  return best;
+}
+// Score one site for a list of query words; every word must match something. Returns {score, why} (score 0 = no match). why names a non-name match.
+function ssScore(s, toks){
+  if (!toks.length) return {score: 0, why: ''};
+  var p = ssPrep(s), total = 0, why = '';
+  for (var k = 0; k < toks.length; k++) {
+    var alts = toks[k].alts, best = 0, bestWhy = '', sc;
+    sc = ssText(alts, p.name, p.nameW);                         if (sc > best) { best = sc; bestWhy = ''; }
+    sc = Math.round(ssText(alts, p.town, p.townW) * 0.55);      if (sc > best) { best = sc; bestWhy = ''; }
+    if (p.acma) for (var i = 0; i < alts.length; i++) { if (p.acma === alts[i]) sc = 95; else if (alts[i].length >= 3 && p.acma.indexOf(alts[i]) === 0) sc = 70; else sc = 0; if (sc > best) { best = sc; bestWhy = 'ACMA ' + s.acma_id; } }
+    if (p.post) for (var j = 0; j < alts.length; j++) if (p.post === alts[j] && 60 > best) { best = 60; bestWhy = 'postcode ' + p.post; }
+    p.calls.forEach(function(c){ for (var m = 0; m < alts.length; m++) { sc = c.n === alts[m] ? 85 : (alts[m].length >= 2 && c.n.indexOf(alts[m]) === 0 ? 65 : 0); if (sc > best) { best = sc; bestWhy = 'callsign ' + c.raw; } } });
+    p.svcs.forEach(function(v){ sc = Math.round(ssText(alts, v.n, v.w) * 0.5); if (sc > best) { best = sc; bestWhy = 'service ' + v.raw; } });
+    if (p.state && alts.indexOf(p.state) >= 0 && 15 > best) { best = 15; bestWhy = ''; }
+    if (!best) return {score: 0, why: ''};
+    total += best; if (bestWhy && !why) why = bestWhy;
+  }
+  var qn = toks.map(function(t){ return t.t; }).join(' ');
+  if (p.name === qn) total += 100; else if (p.name.indexOf(qn) === 0) total += 40;
+  return {score: total, why: why};
+}
+function siteSearchMatch(s, q){ return ssScore(s, ssTokens(q)).score > 0; }
+
+function siteMatchesOtherFilters(s) {                           // the state, modulation, broadcaster and service filters (everything except the search text)
   if(fState.states.size>0 && !fState.states.has(s.state)) return false;
   if(fState.mods.size>0 && !s.sv.some(function(sv){return fState.mods.has(sv.mod);})) return false;
   if(fState.broadcasters.size>0 && !s.broadcasters.some(function(b){return fState.broadcasters.has(b);})) return false;
   if(fState.svcNames.size>0 && !(s.bai_svc_names||[]).some(function(n){return fState.svcNames.has(n);})) return false;
-  if(fState.search) {
-    var q=fState.search.toLowerCase();
-    if(s.name.toLowerCase().indexOf(q)<0 && (s.town||'').toLowerCase().indexOf(q)<0) return false;
-  }
   return true;
 }
+function siteMatchesFilter(s) {
+  if(!siteMatchesOtherFilters(s)) return false;
+  if(fState.search && !siteSearchMatch(s, fState.search)) return false;   // fState.search is only set while "Show only these on the map" is ticked
+  return true;
+}
+
+function siteMarkerFor(s){ for (var i = 0; i < siteMarkers.length; i++) if (siteMarkers[i]._site === s) return siteMarkers[i]; return null; }
+function siteSearchUnpulse(){ clearTimeout(siteSearchPulseTimer); if (siteSearchPulseMk) { map.removeLayer(siteSearchPulseMk); siteSearchPulseMk = null; } }
+function siteSearchPulse(s, ms){                                // a ring that pulses on the site so a small dot is easy to spot
+  siteSearchUnpulse();
+  siteSearchPulseMk = L.marker([s.lat, s.lon], {icon: L.divIcon({className: 'ss-pulse', html: '<div></div>', iconSize: [46, 46], iconAnchor: [23, 23]}), interactive: false, keyboard: false, zIndexOffset: -500}).addTo(map);
+  if (ms) siteSearchPulseTimer = setTimeout(siteSearchUnpulse, ms);
+}
+function siteSearchHover(i){ var r = siteSearchList[i]; if (r && map.getBounds().contains([r.site.lat, r.site.lon])) siteSearchPulse(r.site, 0); }   // only visible for sites already on screen
+function siteSearchUnhover(){ siteSearchUnpulse(); }
+
+function ssDots(s){
+  var out = '';
+  ['AM', 'DAB', 'FM', 'DTV'].forEach(function(m){ if (s.sv.some(function(v){ return v.mod === m; })) out += '<span class="fs-dot" style="background:' + MOD_COLOR[m] + '"></span>'; });
+  return out || '<span class="fs-dot" style="background:#8b949e"></span>';
+}
+function siteSearchRun(){                                       // work out the list for what is typed, and draw it
+  var inp = document.getElementById('fs-search'), box = document.getElementById('fs-results'); if (!inp || !box) return;
+  var q = (inp.value || '').trim(), wrap = document.getElementById('fs-searchwrap');
+  if (wrap) wrap.classList.toggle('has-text', q.length > 0);
+  siteSearchActive = -1; siteSearchUnpulse();
+  if (q.length < 2) { siteSearchList = []; box.innerHTML = ''; box.classList.remove('open'); return; }
+  var toks = ssTokens(q), hits = [], hidden = 0;
+  BAI_SITES.forEach(function(s){
+    var r = ssScore(s, toks); if (!r.score) return;
+    if (!siteMatchesOtherFilters(s)) { hidden++; return; }
+    hits.push({site: s, score: r.score, why: r.why});
+  });
+  hits.sort(function(a, b){ return b.score - a.score || String(a.site.name).localeCompare(String(b.site.name)); });
+  siteSearchList = hits.slice(0, SS_MAX_ROWS);
+  var h = '';
+  siteSearchList.forEach(function(r, i){
+    var s = r.site;
+    h += '<div class="fs-res" role="option" data-i="' + i + '" onclick="siteSearchGo(' + i + ')" onmouseenter="siteSearchHover(' + i + ')" onmouseleave="siteSearchUnhover()">' +
+         '<span class="fs-res-dots">' + ssDots(s) + '</span><span class="fs-res-name">' + escapeHtml(s.name) + '</span>' +
+         '<span class="fs-res-sub">' + escapeHtml([s.town, s.state].filter(function(x){ return x; }).join(', ')) + (r.why ? ' &middot; ' + escapeHtml(r.why) : '') + '</span></div>';
+  });
+  if (!hits.length) h += '<div class="fs-res-more">No sites match &ldquo;' + escapeHtml(q) + '&rdquo;.</div>';
+  if (hits.length > SS_MAX_ROWS) h += '<div class="fs-res-more">' + hits.length + ' matches, showing the best ' + SS_MAX_ROWS + '. Keep typing to narrow.</div>';
+  if (hidden) h += '<div class="fs-res-more">' + hidden + ' more ' + (hidden === 1 ? 'match is' : 'matches are') + ' hidden by your filters. <a onclick="siteSearchClearOtherFilters()">Clear filters</a></div>';
+  box.innerHTML = h; box.classList.add('open');
+}
+function siteSearchGo(i){                                       // fly to the chosen site, open its popup, pulse a ring on it
+  var r = siteSearchList[i]; if (!r) return; var s = r.site;
+  if (!sitesVisible) toggleSitesLayer();
+  siteSearchUnhover();
+  var z = Math.max(10, Math.min(map.getZoom(), 13)), done = false, id = ++siteSearchGoId;
+  clearTimeout(siteSearchGoTimer);
+  function finish(){ if (done || id !== siteSearchGoId) return; done = true; var m = siteMarkerFor(s); if (m) m.openPopup(); siteSearchPulse(s, 4000); }   // a later click cancels an earlier one
+  map.once('moveend', finish);
+  map.flyTo([s.lat, s.lon], z, {duration: 0.7});
+  siteSearchGoTimer = setTimeout(finish, 1100);                 // if the map was already there and never moves
+}
+function ssSetActive(i){
+  siteSearchActive = i;
+  var rows = document.querySelectorAll('#fs-results .fs-res');
+  rows.forEach(function(el, k){ el.classList.toggle('active', k === i); if (k === i && el.scrollIntoView) el.scrollIntoView({block: 'nearest'}); });
+  siteSearchHover(i);
+}
+function siteSearchKey(e){
+  var n = siteSearchList.length;
+  if (e.key === 'ArrowDown' && n) { e.preventDefault(); ssSetActive(siteSearchActive + 1 >= n ? 0 : siteSearchActive + 1); }
+  else if (e.key === 'ArrowUp' && n) { e.preventDefault(); ssSetActive(siteSearchActive - 1 < 0 ? n - 1 : siteSearchActive - 1); }
+  else if (e.key === 'Enter' && n) { e.preventDefault(); siteSearchGo(siteSearchActive >= 0 ? siteSearchActive : 0); }
+  else if (e.key === 'Escape') { siteSearchClear(); }
+}
+function siteSearchInput(){                                     // a short pause after typing; the map is only touched in "show only these" mode
+  clearTimeout(siteSearchTimer);
+  var wrap = document.getElementById('fs-searchwrap'), inp = document.getElementById('fs-search');
+  if (wrap && inp) wrap.classList.toggle('has-text', (inp.value || '').length > 0);
+  siteSearchTimer = setTimeout(function(){ siteSearchRun(); if (siteSearchMapOnlyOn) applyFilters(); }, 120);
+}
+function siteSearchClear(){ var inp = document.getElementById('fs-search'); if (inp) inp.value = ''; siteSearchRun(); if (siteSearchMapOnlyOn) applyFilters(); }
+function siteSearchMapOnly(on){
+  siteSearchMapOnlyOn = !!on;
+  try { localStorage.setItem('wt_ss_maponly', on ? '1' : '0'); } catch (e) {}
+  applyFilters();
+}
+function siteSearchClearOtherFilters(){                         // the "Clear filters" link under the list keeps what is typed
+  var inp = document.getElementById('fs-search'), keep = inp ? inp.value : '';
+  clearFilters(); if (inp) inp.value = keep; siteSearchRun(); if (siteSearchMapOnlyOn) applyFilters();
+}
+(function(){ var cb = document.getElementById('fs-maponly'); if (cb) cb.checked = siteSearchMapOnlyOn; })();
+/*SS-END*/
 
 function renderSites() {
   if(!sitesLayer) return;
@@ -1960,6 +2122,7 @@ function renderSites() {
     })});
     mk.bindPopup(function(){ return buildSitePopup(s); },{className:"ba-popup",maxWidth:480});
     mk.bindTooltip(s.name,{permanent:false,direction:'right',offset:[r+3,0]});
+    mk._site=s;
     if(sitesVisible) mk.addTo(sitesLayer);
     siteMarkers.push(mk);
   });
@@ -2042,10 +2205,11 @@ document.addEventListener('click',function(e){
 });
 
 function applyFilters() {
-  fState.search=(document.getElementById('fs-search').value||'').trim();
+  fState.search=siteSearchMapOnlyOn ? (document.getElementById('fs-search').value||'').trim() : '';
   fState.svcNames=new Set();
   document.querySelectorAll('#svc-dd-items input[type=checkbox]:checked').forEach(function(cb){fState.svcNames.add(cb.value);});
   renderSites();
+  siteSearchRun();
 }
 
 function clearFilters() {
@@ -2055,6 +2219,7 @@ function clearFilters() {
   updateSvcBtnLabel();
   document.querySelectorAll('.chip.on').forEach(function(c){c.classList.remove('on');});
   renderSites();
+  siteSearchRun();
 }
 
 function toggleFilterSidebar() {
