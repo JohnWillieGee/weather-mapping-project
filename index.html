@@ -899,7 +899,7 @@ body.wall-mode .risk-tooltip{display:none !important;}
 
       <div style="padding:10px 14px 12px;border-top:1px solid var(--border);margin-top:auto;">
         <div style="font-family:monospace;font-size:9px;color:var(--text3);letter-spacing:.5px;">
-          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v5.2
+          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v5.3
           <span style="float:right;opacity:0.6;">John Willie Gee</span>
         </div>
       </div>
@@ -5244,7 +5244,8 @@ var EXCLUDE_TYPES=["planned burn","hazard reduction","prescribed burn","burn off
 // Statuses that mean the incident is resolved/routine \u2014 exclude these
 var EXCLUDE_STATUSES=["contained","under control","out of control and contained","patrol","monitored","no longer exists","safe"];
 // VIC sizes to exclude \u2014 small incidents are not operationally significant
-var EXCLUDE_VIC_SIZES=["small"];
+var EXCLUDE_VIC_SIZES=["small"];   // no longer used for listing (see VIC_LEVELS)
+var VIC_LEVELS=["advice","watch and act","emergency warning"];   // Victoria: only incidents carrying an official level are listed
 // NSW alert levels to exclude \u2014 Not Applicable and below Advice are not actionable
 var EXCLUDE_NSW_ALERT_LEVELS=["not applicable"];
 
@@ -5262,8 +5263,9 @@ function isActiveIncident(inc){
   if(inc.state==="NSW"&&EXCLUDE_NSW_ALERT_LEVELS.some(function(x){return (inc.alertLevel||"").toLowerCase()===x;}))return false;
   // QLD: exclude "Information" level \u2014 monitoring notices, no community action required
   if(inc.state==="QLD"&&(inc.alertLevel||"").toLowerCase()==="information")return false;
-  // VIC: exclude small incidents
-  if(inc.state==="VIC"&&EXCLUDE_VIC_SIZES.some(function(x){return sz===x;}))return false;
+  // VIC: only incidents carrying an official level (Advice, Watch and Act, Emergency Warning) are community-level alerts, as for NT/ACT/WA.
+  // (The old rule hid every "small" incident, which also hid small Advice-level grass fires.)
+  if(inc.state==="VIC"&&VIC_LEVELS.indexOf((inc.alertLevel||"").toLowerCase())===-1)return false;
   // NT/ACT/WA: exclude incidents with no warning level \u2014 operational noise not community-level alerts
   if(["nt","act","wa"].indexOf((inc.state||"").toLowerCase())!==-1&&!inc.alertLevel)return false;
   // Date validity check \u2014 exclude incidents with corrupt/future dates or older than 72 hours
@@ -5292,7 +5294,7 @@ function renderIncidentsPanel(){
     var burnCount=all.length-active.length;
     document.getElementById("inc-content").innerHTML="<div class='wp-none'>No active incidents"
       +(anyLoading?" (still loading...)":"")
-      +(burnCount>0?"<br><span style='font-size:9px'>"+burnCount+" excluded (burns, safe/small, not applicable)</span>":"")
+      +(burnCount>0?"<br><span style='font-size:9px'>"+burnCount+" excluded (burns, resolved, no warning level)</span>":"")
       +"</div>";
     return;
   }
@@ -5333,7 +5335,7 @@ function renderIncidentsPanel(){
   if(active.length>60)html+="<div class='wp-none'>+"+(active.length-60)+" more &mdash; use state tabs to filter</div>";
   if(S.incFloor !== 'all'){
     var burnCount=all.length-active.length;
-    if(burnCount>0)html+="<div class='wp-none' style='font-size:9px'>"+burnCount+" excluded (burns, safe/small, not applicable)</div>";
+    if(burnCount>0)html+="<div class='wp-none' style='font-size:9px'>"+burnCount+" excluded (burns, resolved, no warning level)</div>";
   } else {
     html+="<div class='wp-none' style='font-size:9px'>Showing all "+all.length+" incidents (unfiltered)</div>";
   }
@@ -7243,7 +7245,7 @@ function _origIsActiveNoAge(inc) {
   if(inc.state==="NSW"&&!inc.alertLevel)return false;
   if(inc.state==="NSW"&&EXCLUDE_NSW_ALERT_LEVELS.some(function(x){return (inc.alertLevel||"").toLowerCase()===x;}))return false;
   if(inc.state==="QLD"&&(inc.alertLevel||"").toLowerCase()==="information")return false;
-  if(inc.state==="VIC"&&EXCLUDE_VIC_SIZES.some(function(x){return sz===x;}))return false;
+  if(inc.state==="VIC"&&VIC_LEVELS.indexOf((inc.alertLevel||"").toLowerCase())===-1)return false;
   if(["nt","act","wa"].indexOf((inc.state||"").toLowerCase())!==-1&&!inc.alertLevel)return false;
   return true;
 }
