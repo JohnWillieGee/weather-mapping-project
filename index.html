@@ -138,8 +138,10 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:0 1
 .fdr-district{font-size:10px;color:var(--text2);flex:1;min-width:0;}
 .fdr-fbi{font-size:9px;color:var(--text3);white-space:nowrap;}
 .fdr-badge{font-family:monospace;font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;white-space:nowrap;flex-shrink:0;}
-.fdr-catastrophic{background:#4a148c;color:#fff;}.fdr-extreme{background:#b71c1c;color:#fff;}
-.fdr-high{background:#e65100;color:#fff;}.fdr-moderate{background:#2e7d32;color:#fff;}.fdr-norating{background:var(--panel2);color:var(--text3);border:1px solid var(--border);}
+.fdr-catastrophic{background:#AE080A;color:#fff;}.fdr-extreme{background:#F98403;color:#111;}
+.fdr-high{background:#FEDD3A;color:#111;}.fdr-moderate{background:#63BF30;color:#111;}.fdr-norating{background:var(--panel2);color:var(--text3);border:1px solid var(--border);}
+.fdr-legend{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px;}
+.fdr-legend .fdr-badge{font-size:9px;}
 .wp-issued{font-size:9px;color:var(--text3);margin-bottom:5px;}
 .wp-loading{font-size:11px;color:var(--text3);text-align:center;padding:16px 0;}
 .wp-none{font-size:11px;color:var(--text3);padding:6px 0;text-align:center;}
@@ -841,7 +843,6 @@ body.wall-mode .risk-tooltip{display:none !important;}
           <div class="sp-row">
             <div><span class="sp-lbl">Minimum FDR level</span></div>
             <select class="sp-select" id="sp-fdr-level" onchange="applySpSetting('fdrLevel',this.value)">
-              <option value="veryhigh">Very High</option>
               <option value="extreme" selected>Extreme</option>
               <option value="catastrophic">Catastrophic</option>
             </select>
@@ -925,7 +926,7 @@ body.wall-mode .risk-tooltip{display:none !important;}
 
       <div style="padding:10px 14px 12px;border-top:1px solid var(--border);margin-top:auto;">
         <div style="font-family:monospace;font-size:9px;color:var(--text3);letter-spacing:.5px;">
-          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v5.4
+          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v4.1
           <span style="float:right;opacity:0.6;">John Willie Gee</span>
         </div>
       </div>
@@ -1177,6 +1178,7 @@ body.wall-mode .risk-tooltip{display:none !important;}
             <button class="wp-tab" onclick="showFDRState('TAS')" id="fdr-tab-TAS">TAS</button>
             <button class="wp-tab" onclick="showFDRState('NT')" id="fdr-tab-NT">NT</button>
           </div>
+          <div class="fdr-legend" id="fdr-legend" title="Australian Fire Danger Rating System colours"><span class="fdr-badge fdr-moderate">Moderate</span><span class="fdr-badge fdr-high">High</span><span class="fdr-badge fdr-extreme">Extreme</span><span class="fdr-badge fdr-catastrophic">Catastrophic</span><span class="fdr-badge fdr-norating">No Rating</span></div>
           <div id="fdr-content"><div class="wp-loading">Loading...</div></div>
         </div>
       </div>
@@ -1356,7 +1358,7 @@ body.wall-mode .risk-tooltip{display:none !important;}
         </div>
         <div class="risk-rule-row">
           <span class="risk-rule-lbl">FDR</span>
-          <span class="risk-rule-val" id="rr-fdr">Extreme/Very High → Warning · Catastrophic → Direct</span>
+          <span class="risk-rule-val" id="rr-fdr">Extreme → Warning · Catastrophic → Direct</span>
         </div>
         <div class="risk-rule-row">
           <span class="risk-rule-lbl">MF Storms</span>
@@ -2574,9 +2576,9 @@ var warningMarkerRegistry={};
 var incidentMarkerRegistry={};
 
 // \u2500\u2500 HELPERS \u2500\u2500
-function fdrColor(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return"#4a148c";if(v.includes("extreme"))return"#b71c1c";if(v.includes("very high"))return"#d32f2f";if(v.includes("high"))return"#e65100";if(v.includes("moderate"))return"#2e7d32";return"#2d3140";}
-function fdrBadgeClass(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return"fdr-catastrophic";if(v.includes("extreme"))return"fdr-extreme";if(v.includes("very high"))return"fdr-extreme";if(v.includes("high"))return"fdr-high";if(v.includes("moderate"))return"fdr-moderate";return"fdr-norating";}
-function ratingRank(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return 0;if(v.includes("extreme"))return 1;if(v.includes("very high"))return 2;if(v.includes("high"))return 3;if(v.includes("moderate"))return 4;return 5;}
+function fdrColor(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return"#AE080A";if(v.includes("extreme"))return"#F98403";if(v.includes("high"))return"#FEDD3A";if(v.includes("moderate"))return"#63BF30";return"#2d3140";}
+function fdrBadgeClass(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return"fdr-catastrophic";if(v.includes("extreme"))return"fdr-extreme";if(v.includes("high"))return"fdr-high";if(v.includes("moderate"))return"fdr-moderate";return"fdr-norating";}
+function ratingRank(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return 0;if(v.includes("extreme"))return 1;if(v.includes("high"))return 2;if(v.includes("moderate"))return 3;return 4;}
 function alertColor(l){var v=(l||"").toLowerCase();if(v.includes("emergency"))return"#ff2222";if(v.includes("watch"))return"#ff8800";if(v.includes("advice"))return"#ffcc00";return"#888";}
 function alertClass(l){var v=(l||"").toLowerCase();if(v.includes("emergency"))return"alert-emergency";if(v.includes("watch"))return"alert-watchact";if(v.includes("advice"))return"alert-advice";return"alert-other";}
 function warnColor(type){
@@ -3689,9 +3691,9 @@ function renderFDRLayer(){
 
     var bomFdrUrl = BOM_FDR_URLS[p.STATE_CODE] || 'https://www.bom.gov.au/australia/firedanger/';
     var popHtml = "<div>"
-      +"<div class='pu-title' style='color:"+color+"'>"+p.DIST_NAME+"</div>"
+      +"<div class='pu-title'>"+p.DIST_NAME+"</div>"
       +"<div class='pu-sub'>"+(STATE_NAMES[p.STATE_CODE]||p.STATE_CODE)+" &middot; "+aac+"</div>"
-      +"<div class='pu-row'><span class='pu-key'>Fire Danger</span><span class='pu-val' style='color:"+color+";font-weight:700'>"+fireDanger+"</span></div>"
+      +"<div class='pu-row'><span class='pu-key'>Fire Danger</span><span class='pu-val'><span class='fdr-badge "+fdrBadgeClass(fireDanger)+"'>"+fireDanger+"</span></span></div>"
       +(fbi>0?"<div class='pu-row'><span class='pu-key'>FBI</span><span class='pu-val'>"+fbi+"</span></div>":"")
       +(rating&&rating.Start_Time?"<div class='pu-row'><span class='pu-key'>Valid</span><span class='pu-val'>"+formatDateTime(rating.Start_Time)+"</span></div>":"")
       +"<div class='pu-links'><a class='pu-link' href='"+bomFdrUrl+"' target='_blank'>&#128293; BOM Fire Danger</a></div>"
@@ -6700,7 +6702,6 @@ function computeRisks() {
         var lvl = RISK_LEVEL.NONE;
         if (fd.includes('catastrophic'))      lvl = RISK_LEVEL.DIRECT;
         else if (fd.includes('extreme'))      lvl = RISK_LEVEL.WARNING;
-        else if (fd.includes('very high'))    lvl = RISK_LEVEL.WARNING;
         if (lvl === RISK_LEVEL.NONE) return;
         if (lvl > topLevel) topLevel = lvl;
         var fCentroid = (function(geom){
@@ -7111,7 +7112,6 @@ function updateRiskRulesDisplay() {
   if (fdrEl) {
     fdrEl.className = 'risk-rule-val' + (riskFDREnabled ? '' : ' off');
     fdrEl.textContent = riskFDREnabled ? ({
-      veryhigh:     'Very High/Extreme \u2192 Warning \u00B7 Catastrophic \u2192 Direct',
       extreme:      'Extreme \u2192 Warning \u00B7 Catastrophic \u2192 Direct',
       catastrophic: 'Catastrophic \u2192 Direct'
     }[(typeof S !== 'undefined' && S.fdrLevel) || 'extreme'] || 'Extreme \u2192 Warning \u00B7 Catastrophic \u2192 Direct') : 'Disabled';
@@ -7156,7 +7156,7 @@ var SETTINGS_DEFAULTS = {
   incFloor:    'advice',    // advice | watchact | emergency
   incAgeSoft:  48,          // hours
   fdrEnabled:  true,
-  fdrLevel:    'extreme',   // veryhigh | extreme | catastrophic
+  fdrLevel:    'extreme',   // extreme | catastrophic
   cycloneEnabled: true,     // elevate cyclone Warning/Watch polygon risk
   waDist:      50,          // km \u2014 Watch and Act / EW proximity (EW uses 2x)
   advDist:     5,           // km \u2014 Advice proximity hard cap
@@ -7181,7 +7181,7 @@ var PRESET_SUMMER = {
   incFloor:    'watchact',
   incAgeSoft:  24,
   fdrEnabled:  true,
-  fdrLevel:    'veryhigh',
+  fdrLevel:    'extreme',
   cycloneEnabled: true,
   waDist:      30,
   advDist:     10,
@@ -7200,7 +7200,11 @@ function getSeasonalPreset() {
 var S = (function(){
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
-    if (saved) return Object.assign({}, SETTINGS_DEFAULTS, saved);
+    if (saved) {
+      var merged = Object.assign({}, SETTINGS_DEFAULTS, saved);
+      if (merged.fdrLevel === 'veryhigh') merged.fdrLevel = 'extreme';   // 'Very High' was retired with the 2022 national scale
+      return merged;
+    }
   } catch(e) {}
   // No saved settings — apply seasonally appropriate defaults
   var seasonal = getSeasonalPreset() === 'summer' ? PRESET_SUMMER : SETTINGS_DEFAULTS;
@@ -7546,8 +7550,7 @@ function fdrLevelQualifies(fd) {
   var v = fd.toLowerCase();
   if (S.fdrLevel === 'catastrophic') return v.includes('catastrophic');
   if (S.fdrLevel === 'extreme') return v.includes('catastrophic') || v.includes('extreme');
-  // veryhigh \u2014 include very high and above
-  return v.includes('catastrophic') || v.includes('extreme') || v.includes('very high');
+  return false;
 }
 
 // \u2500\u2500 Patch storm district proximity to use S.stormDist \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
