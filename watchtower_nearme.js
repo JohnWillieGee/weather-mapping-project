@@ -174,13 +174,11 @@ function nearMeIncidentSeverity(inc) {
 function nearMeTypeList() {
   var list = [
     { key: 'incident', label: 'Fire & emergency incidents', icon: '\uD83D\uDD25', color: '#ff6b35' },
-    { key: 'fdr', label: 'Fire Danger Rating (Very High+)', icon: '\uD83D\uDD25', color: '#d32f2f' },
+    { key: 'fdr', label: 'Fire Danger Rating (Extreme+)', icon: '\uD83D\uDD25', color: '#F98403' },
     { key: 'marine', label: 'Marine wind warnings', icon: '\uD83C\uDF0A', color: '#f0a500' }
   ];
   if (typeof BOM_FTP_PRODUCTS === 'object' && BOM_FTP_PRODUCTS) {
     Object.keys(BOM_FTP_PRODUCTS).forEach(function (k) {
-      // Fire weather is shown, matching desktop: it's informational only here
-      // (FDR above is still the primary fire-risk signal), not excluded.
       list.push({ key: k, label: BOM_FTP_PRODUCTS[k].label, icon: BOM_FTP_PRODUCTS[k].icon, color: BOM_FTP_PRODUCTS[k].color });
     });
   }
@@ -331,21 +329,24 @@ function nearMeUpdateNewSet() {
 }
 
 // ---------------------------------------------------------------------------
-// District polygon matching — AAC-first, mirrors the desktop fix (see
-// index.html's renderWarningsMap()/drawAacMatches()): warnings from the
-// dedicated per-type fetches (severe_weather, thunderstorm, coastal_hazard,
-// heatwave) carry a precise w.areas AAC list, matched directly against each
-// district's own "aac" property — no text/name guessing, and no same-state
-// requirement, so a warning filed under one state that legitimately includes
-// a district tagged with a different state (e.g. ACT's NSW_PW017 inside an
-// NSW-filed Severe Weather Warning) resolves correctly. BOM_PW_DISTRICTS uses
-// lowercase "aac"; FDR_GEO (fire districts) uses uppercase "AAC" — checking
-// both covers either casing regardless of dataset.
+// District polygon matching — mirrors the exact logic desktop's
+// renderWarningsMap()/computeRisks() use, so mobile draws/measures against the
+// same real BOM district shapes instead of a single centroid point.
+//
+// Warnings from desktop's dedicated per-type fetches (severe_weather,
+// thunderstorm, coastal_hazard, heatwave) carry a precise w.areas AAC list,
+// matched directly against each district's own "aac" property — no text/name
+// guessing, and no same-state requirement, so a warning filed under one state
+// that legitimately includes a district tagged with a different state (e.g.
+// ACT's NSW_PW017 inside an NSW-filed Severe Weather Warning) resolves
+// correctly. BOM_PW_DISTRICTS uses lowercase "aac"; FDR_GEO (fire districts)
+// uses uppercase "AAC" — checking both covers either casing regardless of
+// dataset.
 // Legacy text-matching (state-gated name search) is kept ONLY as a fallback
 // for warnings with no w.areas — currently none, since fire_weather is
-// excluded from this view entirely and cyclone now has its own dedicated
-// section below, but kept for safety if a new type is ever added to
-// bomWarnings without a matching dedicated fetch yet.
+// excluded from this view entirely and cyclone still comes via the generic
+// feed, but kept for safety if a new type is ever added to bomWarnings
+// without a matching dedicated fetch yet.
 // ---------------------------------------------------------------------------
 function nearMeMatchDistrictPolygons(w) {
   var matches = [];
@@ -588,7 +589,7 @@ function nearMeFlattenHazards(userLat, userLng, radiusKm, filtersOverride) {
   }
 
   // Fire Danger Ratings — flags if you're standing inside a district
-  // currently rated Very High or above (Very High / Extreme / Catastrophic).
+  // currently rated Extreme or above (Extreme / Catastrophic).
   // Area-based, so this only applies once we actually know your location.
   if (userLat !== null && filters.types.indexOf('fdr') !== -1 &&
       typeof FDR_GEO !== 'undefined' && FDR_GEO && typeof fdrRatings === 'object' && fdrRatings) {
@@ -599,9 +600,8 @@ function nearMeFlattenHazards(userLat, userLng, radiusKm, filtersOverride) {
       if (!rating || !rating.FireDanger) return;
       var fd = rating.FireDanger.toLowerCase();
       var fdrRank = fd.indexOf('catastrophic') !== -1 ? 4 :
-                    fd.indexOf('extreme') !== -1 ? 3 :
-                    fd.indexOf('very high') !== -1 ? 2 : 0;
-      if (fdrRank === 0) return; // below Very High — not flagged here
+                    fd.indexOf('extreme') !== -1 ? 3 : 0;
+      if (fdrRank === 0) return; // below Extreme — not flagged here
       if (filters.severities.indexOf(fdrRank) === -1) return;
       var fdrState = (feat.properties.state || '').toLowerCase();
       out.push({
@@ -618,10 +618,11 @@ function nearMeFlattenHazards(userLat, userLng, radiusKm, filtersOverride) {
         polys: [feat.geometry],
         url: (typeof INC_FEEDS !== 'undefined' && INC_FEEDS[fdrState] && INC_FEEDS[fdrState].sourceUrl) || 'https://www.bom.gov.au/australia/warnings/',
         icon: '\uD83D\uDD25',
-        color: fdrRank >= 4 ? '#4a148c' : (fdrRank >= 3 ? '#b71c1c' : '#d32f2f')
+        color: fdrRank >= 4 ? '#AE080A' : '#F98403'
       });
     });
   }
+
 
   // Tropical cyclones — real-time GML/CXML tracking data (cycloneSystems,
   // a global populated by desktop's fetchBOMWarnings and shared across this
