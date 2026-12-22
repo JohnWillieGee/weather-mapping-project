@@ -2578,6 +2578,7 @@ var incidentMarkerRegistry={};
 // \u2500\u2500 HELPERS \u2500\u2500
 function fdrColor(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return"#AE080A";if(v.includes("extreme"))return"#F98403";if(v.includes("high"))return"#FEDD3A";if(v.includes("moderate"))return"#63BF30";return"#2d3140";}
 function fdrBadgeClass(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return"fdr-catastrophic";if(v.includes("extreme"))return"fdr-extreme";if(v.includes("high"))return"fdr-high";if(v.includes("moderate"))return"fdr-moderate";return"fdr-norating";}
+var FDR_FILL_OPACITY = 0.85;   // how solid the district colours are (0.3 before 23 Dec 2026); No Rating stays nearly clear
 function ratingRank(r){var v=(r||"").toLowerCase();if(v.includes("catastrophic"))return 0;if(v.includes("extreme"))return 1;if(v.includes("high"))return 2;if(v.includes("moderate"))return 3;return 4;}
 function alertColor(l){var v=(l||"").toLowerCase();if(v.includes("emergency"))return"#ff2222";if(v.includes("watch"))return"#ff8800";if(v.includes("advice"))return"#ffcc00";return"#888";}
 function alertClass(l){var v=(l||"").toLowerCase();if(v.includes("emergency"))return"alert-emergency";if(v.includes("watch"))return"alert-watchact";if(v.includes("advice"))return"alert-advice";return"alert-other";}
@@ -3685,8 +3686,8 @@ function renderFDRLayer(){
     var noRating = fireDanger === "No Rating";
 
     var style = {
-      color: color, weight: noRating?0.5:1.5, opacity: 0.8,
-      fillColor: color, fillOpacity: noRating?0.04:0.3
+      color: noRating ? color : '#000', weight: noRating?0.5:1, opacity: noRating ? 0.8 : 0.4,
+      fillColor: color, fillOpacity: noRating?0.04:FDR_FILL_OPACITY
     };
 
     var bomFdrUrl = BOM_FDR_URLS[p.STATE_CODE] || 'https://www.bom.gov.au/australia/firedanger/';
