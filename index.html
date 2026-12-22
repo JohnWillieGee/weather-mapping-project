@@ -262,6 +262,32 @@ header{background:var(--panel);border-bottom:1px solid var(--border);padding:0 1
 /* bom radar */
 #bom-radar-controls{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);z-index:1000;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 12px var(--shadow);font-size:10px;color:var(--text2);white-space:nowrap;}
 #bom-radar-controls.hidden{display:none;}
+.map-btn.tco-on{background:#e8590c;border-color:#e8590c;color:#fff;font-weight:500;}
+#tco-controls{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);z-index:1000;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 12px var(--shadow);font-size:10px;color:var(--text2);max-width:calc(100vw - 12px);flex-wrap:wrap;justify-content:center;}
+#tco-controls.hidden{display:none;}
+#tco-play-btn{background:#e8590c;border:none;color:#fff;border-radius:4px;width:24px;height:24px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+#tco-play-btn:disabled{opacity:.4;cursor:default;}
+#tco-time{min-width:150px;font-weight:600;color:var(--text);}
+#tco-slider{width:170px;accent-color:#e8590c;}
+#tco-age{color:var(--text3);white-space:nowrap;}
+#tco-legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:9px;color:var(--text3);}
+.tco-chip{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.tco-chip i{display:inline-block;width:12px;height:10px;border:1.5px solid;border-radius:2px;}
+@media (max-width:700px){#tco-legend{display:none;}}
+.tco-lbl span{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#222;border:1.5px solid;border-radius:9px;padding:0 6px;font-size:10px;font-weight:700;white-space:nowrap;}
+.tco-low{border:1px solid var(--border);border-radius:6px;padding:7px 8px;margin-bottom:8px;background:var(--panel2);}
+.tco-lname{font-size:11px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.tco-pill{font-size:9px;font-weight:700;border:1.5px solid var(--border);border-radius:9px;padding:0 6px;}
+.tco-head{font-size:10px;color:var(--text);margin:4px 0;font-weight:600;}
+.tco-rem{font-size:9.5px;color:var(--text2);margin:2px 0;line-height:1.35;}
+.tco-iss{font-size:9px;color:var(--text3);margin:3px 0;}
+.tco-series{display:flex;gap:2px;margin:5px 0;}
+.tco-cell{flex:1;height:12px;border:1.5px solid var(--border);border-radius:2px;cursor:pointer;background:transparent;}
+.tco-cell.cur{outline:2px solid var(--accent);outline-offset:1px;}
+.tco-sites{font-size:9.5px;color:var(--text2);margin-top:4px;}
+.tco-sites a,.tco-act a{color:var(--accent);cursor:pointer;text-decoration:underline;}
+.tco-act{font-size:9.5px;margin-top:4px;}
+.tco-note{font-size:9px;color:var(--text3);margin-top:4px;}
 #radarcov-panel{position:absolute;bottom:112px;right:12px;max-height:calc(100% - 200px);overflow-y:auto;z-index:1000;width:300px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 10px;box-shadow:0 2px 12px var(--shadow);font-size:10px;color:var(--text2);}
 #radarcov-panel.hidden{display:none;}
 #xl-panel{position:absolute;top:116px;right:12px;z-index:1000;width:300px;background:var(--panel);border:1px solid #9775fa;border-radius:8px;padding:8px 10px;box-shadow:0 2px 12px var(--shadow);font-size:10px;color:var(--text2);line-height:1.45;}
@@ -899,7 +925,7 @@ body.wall-mode .risk-tooltip{display:none !important;}
 
       <div style="padding:10px 14px 12px;border-top:1px solid var(--border);margin-top:auto;">
         <div style="font-family:monospace;font-size:9px;color:var(--text3);letter-spacing:.5px;">
-          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v5.3
+          <span style="color:var(--text2);font-weight:700;">WatchTower</span> &nbsp;v5.4
           <span style="float:right;opacity:0.6;">John Willie Gee</span>
         </div>
       </div>
@@ -964,6 +990,7 @@ body.wall-mode .risk-tooltip{display:none !important;}
       <button class="map-btn" id="btn-warnings" onclick="toggleWarningsLayer()">&#9928; BOM Warnings</button>
       <button class="map-btn" id="btn-marine" onclick="toggleMarineLayer()">&#127754; Marine Warnings</button>
       <button class="map-btn" id="btn-cyclone" onclick="toggleCycloneLayer()">&#127300; Cyclone Tracking</button>
+      <button class="map-btn" id="btn-tco" onclick="toggleTco()" title="BOM's chance of a tropical low becoming a cyclone, up to 7 days ahead">&#127744; Cyclone Outlook</button>
       <button class="map-btn" id="btn-alerts" onclick="toggleAlertsLayer()">&#128680; NSW Alerts</button>
       <button class="map-btn" id="btn-incidents" onclick="toggleIncidentsLayer()">&#9888; Incidents</button>
       <button class="map-btn" id="btn-radar" onclick="toggleRadarLayer()">&#127783; Radar</button>
@@ -985,6 +1012,13 @@ body.wall-mode .risk-tooltip{display:none !important;}
       <div id="rc-note"></div>
       <button id="rc-listbtn" onclick="radarCovToggleList()">Show list</button>
       <div id="rc-list"></div>
+    </div>
+    <div id="tco-controls" class="hidden">
+      <button id="tco-play-btn" onclick="tcoTogglePlay()" title="Play or pause the 7-day outlook">&#9654;</button>
+      <span id="tco-time">loading...</span>
+      <input id="tco-slider" type="range" min="0" max="0" value="0" step="1" oninput="tcoSetIdx(this.value)" title="Step through the outlook (12-hourly)">
+      <span id="tco-age"></span>
+      <span id="tco-legend"></span>
     </div>
     <div id="bom-radar-controls" class="hidden">
       <button id="bom-radar-play-btn" onclick="toggleBomRadarPlay()" title="Play/Pause">&#9654;</button>
@@ -1179,6 +1213,20 @@ body.wall-mode .risk-tooltip{display:none !important;}
         <div class="wp-section-body">
           <div id="cyclone-fetch-status" class="fetch-status fetch-loading">&#8635; checking BOM...</div>
           <div id="cyclone-content"><div class="wp-loading">Loading...</div></div>
+        </div>
+      </div>
+      <hr style="border-color:var(--border);margin:8px 0 14px">
+      <div class="wp-section" id="sec-tco">
+        <div class="wp-section-title" onclick="toggleSection('tco')">
+          <span>&#127744; Cyclone Outlook</span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button class="wp-toggle" id="tco-map-toggle" onclick="event.stopPropagation();toggleTco()">Map</button>
+            <span class="sec-chevron">&#9660;</span>
+          </div>
+        </div>
+        <div class="wp-section-body">
+          <div id="tco-fetch-status" class="fetch-status fetch-loading">&#8635; loading BOM outlook...</div>
+          <div id="tco-content"><div class="wp-loading">Loading...</div></div>
         </div>
       </div>
       <hr style="border-color:var(--border);margin:8px 0 14px">
@@ -4547,6 +4595,202 @@ function toggleWarningsLayer(){
 // Own map layer + toggle, own side-panel section, own risk block \u2500 mirrors the
 // Marine Warnings pattern exactly (separate top-level "cyclones" JSON key, not
 // folded into bomWarnings/RELEVANT_WARN_TYPES). See build queue Phase 5.
+/*TCO-START*/
+// ---- Cyclone Outlook: BOM's chance of a tropical low becoming a cyclone (7 days ahead) -------------------------------------------------------
+// Separate from Cyclone Tracking (named systems from the FTP). Data: tropical_lows.json, written by the fetcher from BOM's tropical_cyclone outlook.
+// 'Likely centre location' = BOM's 50 percent area (all time steps); 'possible centre location' = the broader 70 percent area (first 72 hours).
+var TCO_URL = DATA_BASE + 'tropical_lows.json';
+var TCO_COL = {   // colours sampled from BOM's own map legend
+  'high':     {line:'#e34f33', likely:'#ea7b66', possible:'#f4b9ad', label:'Above 50% - High'},
+  'moderate': {line:'#fc8d59', likely:'#fdaa83', possible:'#fed1bd', label:'20% to 50% - Moderate'},
+  'low':      {line:'#fdcc8a', likely:'#fed9a7', possible:'#feebd0', label:'5% to 20% - Low'},
+  'very low': {line:'#faedc8', likely:'#fbf2d6', possible:'#fdf8e9', label:'Less than 5% - Very low'}
+};
+var TCO_ORDER = ['high', 'moderate', 'low', 'very low'];
+var tcoVisible = false, tcoData = null, tcoIdx = 0, tcoLayer = null, tcoPlayTimer = null, tcoHits = [], tcoErr = '', tcoLoading = false, tcoStarted = false;
+
+function tcoKey(r){ return String(r == null ? '' : r).toLowerCase(); }
+function tcoCol(r){ return TCO_COL[tcoKey(r)] || null; }
+function tcoFmt(iso){
+  var d = new Date(iso); if (isNaN(d.getTime())) return String(iso || '');
+  return d.toLocaleString('en-AU', {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true, timeZoneName:'short'}) + ' (' + String(iso).slice(11, 16) + ' UTC)';
+}
+function tcoFmtShort(iso){
+  var d = new Date(iso); if (isNaN(d.getTime())) return String(iso || '');
+  return d.toLocaleString('en-AU', {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true});
+}
+function tcoInside(lat, lng, ring){            // ring is [[lat, lng], ...]
+  var c = false;
+  for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    var yi = ring[i][0], xi = ring[i][1], yj = ring[j][0], xj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) c = !c;
+  }
+  return c;
+}
+function tcoFirstIdx(){                         // the first time step that has anything to draw
+  if (!tcoData) return 0;
+  var t = tcoData.times || [];
+  for (var i = 0; i < t.length; i++) {
+    if ((tcoData.disturbances || []).some(function(d){ var a = d.areas && d.areas[t[i]]; return a && a.likely && a.likely.length; })) return i;
+  }
+  return 0;
+}
+function tcoLoad(done){
+  if (tcoLoading) { if (done) done(); return; }
+  tcoLoading = true;
+  fetch(TCO_URL + '?t=' + Math.floor(Date.now() / 300000), {cache:'no-store'})
+    .then(function(r){ if (!r.ok) throw new Error(r.status === 404 ? 'not published yet' : 'HTTP ' + r.status); return r.json(); })
+    .then(function(j){
+      if (!j || !Array.isArray(j.disturbances) || !Array.isArray(j.times)) throw new Error('unexpected file');
+      var first = !tcoData; tcoData = j; tcoErr = '';
+      if (first || tcoIdx >= j.times.length) tcoIdx = tcoFirstIdx();
+    })
+    .catch(function(e){ tcoErr = (e && e.message) || 'load failed'; })
+    .then(function(){ tcoLoading = false; tcoCompute(); tcoRender(); tcoPanel(); if (done) done(); });
+}
+function tcoCompute(){                          // which of your sites sit inside each low's likely-centre area at the chosen step
+  tcoHits = [];
+  if (!tcoData) return;
+  var t = (tcoData.times || [])[tcoIdx], sites = (typeof BAI_SITES !== 'undefined') ? BAI_SITES : [];
+  (tcoData.disturbances || []).forEach(function(d, k){
+    var a = t && d.areas ? d.areas[t] : null, hits = [];
+    if (a && a.likely && a.likely.length) {
+      sites.forEach(function(s){ if (s.lat != null && s.lon != null && a.likely.some(function(r){ return tcoInside(s.lat, s.lon, r); })) hits.push(s); });
+    }
+    tcoHits[k] = hits;
+  });
+}
+function tcoBox(ring){
+  var la = ring.map(function(p){ return p[0]; }), ln = ring.map(function(p){ return p[1]; });
+  return [(Math.min.apply(null, la) + Math.max.apply(null, la)) / 2, (Math.min.apply(null, ln) + Math.max.apply(null, ln)) / 2];
+}
+function tcoRender(){
+  tcoBar();
+  if (!tcoLayer) return;
+  tcoLayer.clearLayers();
+  if (!tcoVisible || !tcoData) return;
+  var t = (tcoData.times || [])[tcoIdx];
+  (tcoData.disturbances || []).forEach(function(d){
+    var a = t && d.areas ? d.areas[t] : null;
+    if (!a) return;
+    var c = tcoCol(a.rating) || TCO_COL['very low'];
+    var tip = '<b>' + escapeHtml(d.name) + '</b><br>' + escapeHtml(a.rating) + (a.pct != null ? ' (' + a.pct + '%)' : '') + ' chance of a tropical cyclone<br>' + escapeHtml(tcoFmt(t));
+    (a.possible || []).forEach(function(r){      // drawn first, so the likely area sits on top
+      L.polygon(r, {color:c.line, weight:1, dashArray:'4 4', fillColor:c.possible, fillOpacity:0.55}).bindTooltip(tip + '<br><i>possible centre location</i>', {sticky:true}).addTo(tcoLayer);
+    });
+    (a.likely || []).forEach(function(r, i){
+      L.polygon(r, {color:c.line, weight:2, fillColor:c.likely, fillOpacity:0.8}).bindTooltip(tip + '<br><i>likely centre location</i>', {sticky:true}).addTo(tcoLayer);
+      if (i === 0) L.marker(tcoBox(r), {icon:L.divIcon({className:'tco-lbl', html:'<span style="border-color:' + c.line + '">' + escapeHtml(d.shortName || d.name) + (a.pct != null ? ' &middot; ' + a.pct + '%' : '') + '</span>', iconSize:[0, 0]}), interactive:false, keyboard:false}).addTo(tcoLayer);
+    });
+  });
+  (tcoData.locations || []).forEach(function(p){   // active disturbance locations (BOM's 'latest cyclone location')
+    var pr = p.props || {}, nm = pr.name || pr.fullName || pr.shortName || 'Active disturbance';
+    var rows = Object.keys(pr).map(function(k){ return '<b>' + escapeHtml(k) + '</b>: ' + escapeHtml(pr[k]); }).join('<br>');
+    L.circleMarker([p.lat, p.lng], {radius:7, color:'#e34f33', weight:3, fillColor:'#ffffff', fillOpacity:0.95}).bindTooltip(escapeHtml(nm)).bindPopup('<b>' + escapeHtml(nm) + '</b><br>' + rows).addTo(tcoLayer);
+  });
+}
+function tcoBar(){
+  var sl = document.getElementById('tco-slider'), tm = document.getElementById('tco-time'), lg = document.getElementById('tco-legend'), ag = document.getElementById('tco-age'), pb = document.getElementById('tco-play-btn');
+  var times = (tcoData && tcoData.times) || [];
+  if (sl) { sl.max = Math.max(0, times.length - 1); sl.value = tcoIdx; sl.disabled = times.length < 2; }
+  if (pb) pb.disabled = times.length < 2;
+  if (tm) tm.textContent = times.length ? tcoFmt(times[tcoIdx]) : (tcoErr ? 'Cyclone outlook: ' + tcoErr : 'loading...');
+  if (lg) lg.innerHTML = TCO_ORDER.map(function(k){ var c = TCO_COL[k]; return '<span class="tco-chip"><i style="background:' + c.likely + ';border-color:' + c.line + '"></i>' + c.label + '</span>'; }).join('') +
+    '<span class="tco-chip">darker = likely centre; lighter, dashed = possible centre (first 72 h)</span>';
+  if (ag) ag.textContent = (tcoData && tcoData.source_created) ? 'BOM issue ' + tcoFmtShort(tcoData.source_created) : '';
+}
+function tcoPanel(){
+  var el = document.getElementById('tco-content'); if (!el) return;
+  if (!tcoData) {
+    statusEl('tco-fetch-status', 'fetch-err', '&#10007; ' + escapeHtml(tcoErr || 'not loaded') + (tcoErr === 'not published yet' ? ' &mdash; the fetcher has not written tropical_lows.json yet' : ''));
+    el.innerHTML = '<div class="wp-none">No outlook data to show.</div>'; return;
+  }
+  var lows = tcoData.disturbances || [], times = tcoData.times || [], t = times[tcoIdx];
+  var ageH = tcoData.source_created ? (Date.now() - Date.parse(tcoData.source_created)) / 3600000 : null;
+  if (tcoErr) statusEl('tco-fetch-status', 'fetch-err', '&#9888; refresh failed (' + escapeHtml(tcoErr) + '); showing the last data');
+  else if (ageH != null && ageH > 30) statusEl('tco-fetch-status', 'fetch-err', '&#9888; BOM issue is ' + Math.round(ageH) + ' hours old: BOM or the fetcher may have stalled');
+  else statusEl('tco-fetch-status', 'fetch-ok', '&#10003; ' + (lows.length ? lows.length + ' system' + (lows.length > 1 ? 's' : '') + ' in BOM\'s outlook' : 'No tropical lows or cyclones in BOM\'s outlook') + (tcoData.source_created ? ' &middot; BOM issue ' + escapeHtml(tcoFmtShort(tcoData.source_created)) : ''));
+  if (!lows.length) { el.innerHTML = '<div class="wp-none">No tropical lows or cyclones in BOM\'s current outlook.</div>'; return; }
+  var h = '';
+  lows.forEach(function(d, k){
+    var a = t && d.areas ? d.areas[t] : null, cur = (d.series || []).filter(function(x){ return x.t === t; })[0] || null;
+    var c = cur ? tcoCol(cur.rating) : null, hits = tcoHits[k] || [];
+    h += '<div class="tco-low"><div class="tco-lname">' + escapeHtml(d.name) + (d.cycloneName ? ' (' + escapeHtml(d.cycloneName) + ')' : '') +
+         (cur ? ' <span class="tco-pill" style="' + (c ? 'background:' + c.likely + ';border-color:' + c.line + ';color:#222' : '') + '">' + escapeHtml(cur.rating) + (cur.pct != null ? ' ' + cur.pct + '%' : '') + '</span>' : '') + '</div>';
+    if (d.headline) h += '<div class="tco-head">' + escapeHtml(d.headline) + '</div>';
+    (d.remarks || []).forEach(function(r){ h += '<div class="tco-rem">' + escapeHtml(r) + '</div>'; });
+    if (d.issued) h += '<div class="tco-iss">BOM issued ' + escapeHtml(tcoFmtShort(d.issued)) + '</div>';
+    h += '<div class="tco-series" title="Chance of a tropical cyclone at each 12-hourly step. Click a step to move the map to it.">';
+    (d.series || []).forEach(function(x, i){
+      var cc = tcoCol(x.rating);
+      h += '<span class="tco-cell' + (i === tcoIdx ? ' cur' : '') + '" style="' + (cc ? 'background:' + cc.likely + ';border-color:' + cc.line : '') + '" title="' + escapeHtml(tcoFmtShort(x.t) + ': ' + x.rating + (x.pct != null ? ' (' + x.pct + '%)' : '')) + '" onclick="tcoSetIdx(' + i + ')"></span>';
+    });
+    h += '</div>';
+    if (a && a.likely && a.likely.length) {
+      h += '<div class="tco-sites">' + hits.length + ' of your sites inside the likely-centre area at this step' + (hits.length ? ': ' : '');
+      hits.slice(0, 10).forEach(function(s, j){ h += (j ? ', ' : '') + '<a onclick="tcoGoSite(' + k + ',' + j + ')">' + escapeHtml(s.name) + '</a>'; });
+      if (hits.length > 10) h += ' and ' + (hits.length - 10) + ' more';
+      h += '</div>';
+    } else h += '<div class="tco-sites">No likely-centre area for this system at this step.</div>';
+    h += '<div class="tco-act"><a onclick="tcoZoomTo(' + k + ')">Zoom to this system</a></div></div>';
+  });
+  h += '<div class="tco-note">The areas show where the centre of the low is expected to be, not where the wind or rain will reach. Source: Bureau of Meteorology.</div>';
+  el.innerHTML = h;
+}
+function tcoSetIdx(i){
+  var n = ((tcoData && tcoData.times) || []).length;
+  tcoIdx = Math.max(0, Math.min(Math.max(0, n - 1), parseInt(i, 10) || 0));
+  tcoCompute(); tcoRender(); tcoPanel();
+}
+function tcoTogglePlay(){
+  var pb = document.getElementById('tco-play-btn');
+  if (tcoPlayTimer) { clearInterval(tcoPlayTimer); tcoPlayTimer = null; if (pb) pb.innerHTML = '&#9654;'; return; }
+  if (!tcoData || (tcoData.times || []).length < 2) return;
+  if (pb) pb.innerHTML = '&#9646;&#9646;';
+  tcoPlayTimer = setInterval(function(){ var n = (tcoData.times || []).length; tcoSetIdx((tcoIdx + 1) % n); }, 900);
+}
+function tcoStop(){ if (tcoPlayTimer) { clearInterval(tcoPlayTimer); tcoPlayTimer = null; } var pb = document.getElementById('tco-play-btn'); if (pb) pb.innerHTML = '&#9654;'; }
+function toggleTco(){
+  tcoVisible = !tcoVisible;
+  var btn = document.getElementById('btn-tco'), tog = document.getElementById('tco-map-toggle'), bar = document.getElementById('tco-controls');
+  if (tcoVisible) {
+    if (!tcoLayer) tcoLayer = L.layerGroup();
+    tcoLayer.addTo(map);
+    if (bar) bar.classList.remove('hidden');
+    if (btn) btn.classList.add('tco-on');
+    if (tog) tog.classList.add('on');
+    tcoLoad();
+  } else {
+    tcoStop();
+    if (tcoLayer) map.removeLayer(tcoLayer);
+    if (bar) bar.classList.add('hidden');
+    if (btn) btn.classList.remove('tco-on');
+    if (tog) tog.classList.remove('on');
+  }
+  tcoRender();
+}
+function tcoZoomTo(k){
+  var d = tcoData && (tcoData.disturbances || [])[k]; if (!d) return;
+  var pts = [];
+  Object.keys(d.areas || {}).forEach(function(t){ ['likely', 'possible'].forEach(function(kk){ (d.areas[t][kk] || []).forEach(function(r){ r.forEach(function(p){ pts.push(p); }); }); }); });
+  if (!pts.length) return;
+  if (!tcoVisible) toggleTco();
+  map.fitBounds(L.latLngBounds(pts), {padding:[40, 40], maxZoom:8});
+}
+function tcoGoSite(k, j){
+  var s = (tcoHits[k] || [])[j]; if (!s) return;
+  if (typeof sitesVisible !== 'undefined' && !sitesVisible && typeof toggleSitesLayer === 'function') toggleSitesLayer();
+  map.flyTo([s.lat, s.lon], Math.max(map.getZoom(), 9), {duration:0.7});
+  setTimeout(function(){ var m = (typeof siteMarkerFor === 'function') ? siteMarkerFor(s) : null; if (m) m.openPopup(); }, 900);
+}
+function tcoStart(){                            // load the outlook once the page is up, then every 10 minutes (the file changes about twice a day)
+  if (tcoStarted) return; tcoStarted = true;
+  tcoLoad();
+  setInterval(function(){ tcoLoad(); }, 600000);
+}
+window.addEventListener('load', function(){ setTimeout(tcoStart, 2000); });
+/*TCO-END*/
+
 function toggleCycloneLayer(){
   cycloneVisible=!cycloneVisible;
   var btn=document.getElementById("btn-cyclone"),tog=document.getElementById("cyclone-map-toggle");
